@@ -56,15 +56,11 @@ function Search() {
   );
 }
 
-function TodoItem({ id, text, onRemove, isActive, is_active }) {
+function TodoItem({ id, text, done, onRemove, isDone }) {
   return (
     <li className="todo-item">
-      <input
-        type="checkbox"
-        onChange={() => isActive(id)}
-        checked={!is_active}
-      />
-      <span className="todo-text">{text}</span>
+      <span className={`todo-text${done ? " is-done" : ""}`}>{text}</span>
+      <Button children={"Готово"} kind="ghost" onClick={() => isDone(id)} />
       <Button children={"X"} kind="ghost" onClick={() => onRemove(id)} />
     </li>
   );
@@ -93,10 +89,7 @@ function TodoApp() {
   const add = () => {
     const task = text.trim();
     if (!task) return;
-    setTodos((prev) => [
-      ...prev,
-      { id: Date.now(), text: task, is_active: true },
-    ]);
+    setTodos((prev) => [...prev, { id: Date.now(), text: task, done: true }]);
     setText("");
   };
 
@@ -105,17 +98,13 @@ function TodoApp() {
   };
 
   const filteredTasks = todos.filter((task) =>
-    status === "all"
-      ? true
-      : status === "active"
-        ? task.is_active
-        : !task.is_active,
+    status === "all" ? true : status === "active" ? !task.done : task.done,
   );
 
-  const isActive = (id) => {
+  const isDone = (id) => {
     setTodos((prev) =>
       prev.map((task) =>
-        task.id === id ? { ...task, is_active: !task.is_active } : task,
+        task.id === id ? { ...task, done: !task.done } : task,
       ),
     );
   };
@@ -152,7 +141,13 @@ function TodoApp() {
       ) : (
         <ul className="todo-list">
           {filteredTasks.map((t) => (
-            <TodoItem key={t.id} {...t} onRemove={remove} isActive={isActive} />
+            <TodoItem
+              key={t.id}
+              {...t}
+              done={t.done}
+              onRemove={remove}
+              isDone={isDone}
+            />
           ))}
         </ul>
       )}
@@ -175,8 +170,16 @@ function ThemeColor() {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
-    const el = document.documentElement;
-    el.classList.toggle("dark", dark);
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const isDark = saved === "dark";
+      setDark(isDark);
+      document.body.classList.toggle("dark", isDark);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle("dark", dark);
     try {
       localStorage.setItem("theme", dark ? "dark" : "light");
     } catch {}
